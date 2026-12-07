@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //学内アカウントであるならtrueを、そうでなければfalseを返す関数
+    function isUniversityUser() {
+      //ログインしている
+      return request.auth != null
+        //メールアドレスが本人確認済み
+        && request.auth.token.email_verified == true
+        //メールアドレスが学内ドメインで終わっている
+        && request.auth.token.email.matches('.*@fun\\.ac\\.jp$');
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
