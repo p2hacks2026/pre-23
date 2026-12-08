@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //学内アカウントであるならtrueを、そうでなければfalseを返す関数
+    function isUniversityUser() {
+      //ログインしている
+      return request.auth != null
+        //メールアドレスが本人確認済み
+        && request.auth.token.email_verified == true
+        //メールアドレスが学内ドメインで終わっている
+        && request.auth.token.email.matches('.*@fun\\.ac\\.jp$');
+    }
+
+    //デフォルトでは全てのドキュメントへのアクセスを拒否する
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    //ユーザー情報のドキュメントへのアクセスを制御するルール
+    match /users/{userId} {
+      //読み取り:学内アカウントであれば誰でも
+      allow read: if isUniversityUser();
+      //作成・更新:学内ユーザ　かつ　自分のデータのみ
+      allow create, update: if isUniversityUser() && request.auth.uid == userId;
+      //削除:誰もできない
+      allow delete: if false;
+    }
+  }
+}
