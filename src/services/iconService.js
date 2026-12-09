@@ -2,14 +2,23 @@ import angryIcon from "../assets/emotions/angry.png";
 import funIcon from "../assets/emotions/fun.jpg";
 import happyIcon from "../assets/emotions/happy.jpg";
 import sadIcon from "../assets/emotions/sad.jpg";
+import { getEmotionTheme } from "../utils/emotionTheme";
 
-const emotionIcons = {
-  angry: { src: angryIcon, alt: "怒" },
-  fun: { src: funIcon, alt: "楽" },
-  happy: { src: happyIcon, alt: "喜" },
-  sad: { src: sadIcon, alt: "哀" },
+const emotionImages = {
+  angry: angryIcon,
+  fun: funIcon,
+  happy: happyIcon,
+  sad: sadIcon,
 };
 
 export function getIconByEmotionId(emotionId) {
-  return emotionIcons[emotionId] ?? null;
+  const theme = getEmotionTheme(emotionId);
+  if (!theme) {
+    return null;
+  }
+
+  return {
+    ...theme,
+    iconSrc: emotionImages[emotionId],
+  };
 }
