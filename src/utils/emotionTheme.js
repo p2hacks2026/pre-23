@@ -1,20 +1,48 @@
-export const EMOTION_IDS = Object.freeze(["angry", "fun", "happy", "sad"]);
+import angryIcon from "../assets/emotions/angry.png";
+import funIcon from "../assets/emotions/fun.jpg";
+import happyIcon from "../assets/emotions/happy.jpg";
+import sadIcon from "../assets/emotions/sad.jpg";
 
-const emotionLabels = {
-  angry: "怒りのアイコン",
-  fun: "楽しい気分のアイコン",
-  happy: "うれしい気分のアイコン",
-  sad: "悲しい気分のアイコン",
-};
+const emotionThemes = Object.freeze({
+  angry: {
+    iconSrc: angryIcon,
+    iconAlt: "怒りのアイコン",
+    fontClass: "emotion-font emotion-font--angry",
+  },
+  fun: {
+    iconSrc: funIcon,
+    iconAlt: "楽しい気分のアイコン",
+    fontClass: "emotion-font emotion-font--fun",
+  },
+  happy: {
+    iconSrc: happyIcon,
+    iconAlt: "うれしい気分のアイコン",
+    fontClass: "emotion-font emotion-font--happy",
+  },
+  sad: {
+    iconSrc: sadIcon,
+    iconAlt: "悲しい気分のアイコン",
+    fontClass: "emotion-font emotion-font--sad",
+  },
+});
+
+export const EMOTION_IDS = Object.freeze(Object.keys(emotionThemes));
 
 export function getEmotionTheme(emotionId) {
-  if (!EMOTION_IDS.includes(emotionId)) {
-    return null;
+  if (emotionId === undefined || emotionId === null || emotionId === "") {
+    return { status: "unselected" };
+  }
+
+  const theme = emotionThemes[emotionId];
+  if (!theme) {
+    return { status: "invalid", emotionId };
   }
 
   return {
-    emotionId,
-    iconAlt: emotionLabels[emotionId],
-    fontClass: `emotion-font emotion-font--${emotionId}`,
+    status: "selected",
+    theme: {
+      emotionId,
+      ...theme,
+    },
   };
 }
