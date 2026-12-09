@@ -33,10 +33,15 @@ export function getEmotionTheme(emotionId) {
     return { status: "unselected" };
   }
 
-  const theme = emotionThemes[emotionId];
-  if (!theme) {
+  const isKnownEmotionId =
+    typeof emotionId === "string" &&
+    Object.prototype.hasOwnProperty.call(emotionThemes, emotionId);
+
+  if (!isKnownEmotionId) {
     return { status: "invalid", emotionId };
   }
+
+  const theme = emotionThemes[emotionId];
 
   return {
     status: "selected",
