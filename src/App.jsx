@@ -1,122 +1,117 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import LeftPanel from './components/LeftPanel';
+import ChatArea from './components/ChatArea';
+import RightPanel from './components/RightPanel';
+import './App.css';
+
+const INITIAL_FRIENDS = [
+  { id: 1, name: 'フレンド1', status: '嬉しい', message: 'いつもの気持ちで話そう！' },
+  { id: 2, name: 'フレンド2', status: '怒ってる', message: 'ちょっと聞いてよ〜' },
+  { id: 3, name: 'フレンド3', status: '楽しい', message: '今日めっちゃいい天気！' },
+];
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [isLeftOpen, setIsLeftOpen] = useState(true);
+  const [isRightOpen, setIsRightOpen] = useState(true);
+  const [friends, setFriends] = useState(INITIAL_FRIENDS);
+  const [activeFriendId, setActiveFriendId] = useState(INITIAL_FRIENDS[0]?.id ?? null);
+  const [messagesByFriend, setMessagesByFriend] = useState({});
+  const [selectedMood, setSelectedMood] = useState('嬉しい');
+  const [selectedFont, setSelectedFont] = useState('sans-serif');
+  const [selectedEffect, setSelectedEffect] = useState('キラキラ');
+
+  const activeFriend = friends.find((friend) => friend.id === activeFriendId) ?? null;
+
+  const handleAddFriend = (codeOrName) => {
+    const name = codeOrName.trim();
+    if (!name) return;
+
+    const newFriend = {
+      id: Date.now(),
+      name,
+      status: '嬉しい',
+      message: '新しくフレンドになりました！',
+    };
+    setFriends((current) => [...current, newFriend]);
+    setActiveFriendId(newFriend.id);
+  };
+
+  const handleRemoveFriend = (targetId) => {
+    const updatedFriends = friends.filter((friend) => friend.id !== targetId);
+    setFriends(updatedFriends);
+    if (targetId === activeFriendId) {
+      setActiveFriendId(updatedFriends[0]?.id ?? null);
+    }
+    setMessagesByFriend((current) => {
+      const updated = { ...current };
+      delete updated[targetId];
+      return updated;
+    });
+  };
+
+  const handleChangeFriendMood = (friendId, newMood) => {
+    setFriends((current) => current.map((friend) => (
+      friend.id === friendId ? { ...friend, status: newMood } : friend
+    )));
+  };
+
+  const handleSendMessage = (text) => {
+    if (!activeFriend || !text.trim()) return;
+    const newMessage = {
+      id: Date.now(),
+      text: text.trim(),
+      mood: selectedMood,
+      effect: selectedEffect,
+      sender: 'me',
+    };
+    setMessagesByFriend((current) => ({
+      ...current,
+      [activeFriend.id]: [...(current[activeFriend.id] ?? []), newMessage],
+    }));
+    setFriends((current) => current.map((friend) => (
+      friend.id === activeFriend.id ? { ...friend, message: text.trim() } : friend
+    )));
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>God is Dog</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <div className="app-container">
+      {isLeftOpen && (
+        <LeftPanel
+          onClose={() => setIsLeftOpen(false)}
+          friends={friends}
+          activeFriendId={activeFriendId}
+          onSelectFriend={setActiveFriendId}
+          onAddFriend={handleAddFriend}
+          onRemoveFriend={handleRemoveFriend}
+        />
+      )}
+      <ChatArea
+        isLeftOpen={isLeftOpen}
+        isRightOpen={isRightOpen}
+        onToggleLeft={() => setIsLeftOpen((open) => !open)}
+        onToggleRight={() => setIsRightOpen((open) => !open)}
+        activeFriend={activeFriend}
+        messages={activeFriend ? messagesByFriend[activeFriend.id] ?? [] : []}
+        onSendMessage={handleSendMessage}
+        selectedMood={selectedMood}
+        selectedFont={selectedFont}
+        selectedEffect={selectedEffect}
+      />
+      {isRightOpen && (
+        <RightPanel
+          onClose={() => setIsRightOpen(false)}
+          selectedMood={selectedMood}
+          setSelectedMood={setSelectedMood}
+          selectedFont={selectedFont}
+          setSelectedFont={setSelectedFont}
+          selectedEffect={selectedEffect}
+          setSelectedEffect={setSelectedEffect}
+          activeFriend={activeFriend}
+          onChangeFriendMood={handleChangeFriendMood}
+        />
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;
