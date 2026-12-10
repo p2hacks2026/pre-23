@@ -10,6 +10,13 @@ const INITIAL_FRIENDS = [
   { id: 3, name: 'フレンド3', status: '楽しい', message: '今日めっちゃいい天気！' },
 ];
 
+const FONT_BY_MOOD = {
+  嬉しい: "'Kiwi Maru', serif",
+  怒ってる: "'Stick', sans-serif",
+  悲しい: "'Klee One', sans-serif",
+  楽しい: "'Hachi Maru Pop', sans-serif",
+};
+
 function App() {
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
@@ -17,8 +24,7 @@ function App() {
   const [activeFriendId, setActiveFriendId] = useState(INITIAL_FRIENDS[0]?.id ?? null);
   const [messagesByFriend, setMessagesByFriend] = useState({});
   const [selectedMood, setSelectedMood] = useState('嬉しい');
-  const [selectedFont, setSelectedFont] = useState('sans-serif');
-  const [selectedEffect, setSelectedEffect] = useState('キラキラ');
+  const selectedFont = FONT_BY_MOOD[selectedMood];
 
   const activeFriend = friends.find((friend) => friend.id === activeFriendId) ?? null;
 
@@ -49,19 +55,13 @@ function App() {
     });
   };
 
-  const handleChangeFriendMood = (friendId, newMood) => {
-    setFriends((current) => current.map((friend) => (
-      friend.id === friendId ? { ...friend, status: newMood } : friend
-    )));
-  };
-
   const handleSendMessage = (text) => {
     if (!activeFriend || !text.trim()) return;
     const newMessage = {
       id: Date.now(),
       text: text.trim(),
       mood: selectedMood,
-      effect: selectedEffect,
+      font: selectedFont,
       sender: 'me',
     };
     setMessagesByFriend((current) => ({
@@ -95,7 +95,6 @@ function App() {
         onSendMessage={handleSendMessage}
         selectedMood={selectedMood}
         selectedFont={selectedFont}
-        selectedEffect={selectedEffect}
       />
       {isRightOpen && (
         <RightPanel
@@ -103,11 +102,6 @@ function App() {
           selectedMood={selectedMood}
           setSelectedMood={setSelectedMood}
           selectedFont={selectedFont}
-          setSelectedFont={setSelectedFont}
-          selectedEffect={selectedEffect}
-          setSelectedEffect={setSelectedEffect}
-          activeFriend={activeFriend}
-          onChangeFriendMood={handleChangeFriendMood}
         />
       )}
     </div>
