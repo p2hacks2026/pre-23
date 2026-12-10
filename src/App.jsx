@@ -24,9 +24,14 @@ function App() {
   const [activeFriendId, setActiveFriendId] = useState(INITIAL_FRIENDS[0]?.id ?? null);
   const [messagesByFriend, setMessagesByFriend] = useState({});
   const [selectedMood, setSelectedMood] = useState('嬉しい');
-  const selectedFont = FONT_BY_MOOD[selectedMood];
+  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD.嬉しい);
 
   const activeFriend = friends.find((friend) => friend.id === activeFriendId) ?? null;
+
+  const handleSelectMood = (mood) => {
+    setSelectedMood(mood);
+    setSelectedFont(FONT_BY_MOOD[mood]);
+  };
 
   const handleAddFriend = (codeOrName) => {
     const name = codeOrName.trim();
@@ -100,8 +105,9 @@ function App() {
         <RightPanel
           onClose={() => setIsRightOpen(false)}
           selectedMood={selectedMood}
-          setSelectedMood={setSelectedMood}
+          onSelectMood={handleSelectMood}
           selectedFont={selectedFont}
+          setSelectedFont={setSelectedFont}
         />
       )}
     </div>

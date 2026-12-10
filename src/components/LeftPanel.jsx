@@ -35,7 +35,7 @@ function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFrie
 
       <section className="panel-section">
         <div className="card profile-card">
-          <div className="avatar"><MoodIcon mood="嬉しい" size={44} /></div>
+          <div className="avatar"><MoodIcon mood="嬉しい" size={64} /></div>
           <div className="profile-info"><div className="profile-name">なまえ</div><div className="profile-sub">プロフィール</div></div>
           <span aria-hidden="true">›</span>
         </div>

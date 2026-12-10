@@ -13,7 +13,7 @@ const MOOD_FONTS = [
   { mood: '楽しい', label: 'はちまるポップ', value: "'Hachi Maru Pop', sans-serif" },
 ];
 
-function RightPanel({ onClose, selectedMood, setSelectedMood, selectedFont }) {
+function RightPanel({ onClose, selectedMood, onSelectMood, selectedFont, setSelectedFont }) {
   return (
     <aside className="right-panel">
       <div className="panel-header"><h3>トークのカスタマイズ</h3><button type="button" className="icon-btn" onClick={onClose} title="右パネルを閉じる" aria-label="右パネルを閉じる">▶</button></div>
@@ -21,18 +21,18 @@ function RightPanel({ onClose, selectedMood, setSelectedMood, selectedFont }) {
       <section className="panel-section">
         <label className="section-label">自分の気分（送信メッセージ）</label>
         <div className="mood-grid">
-          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => setSelectedMood(mood.label)}><MoodIcon mood={mood.label} size={48} /><span>{mood.label}</span></button>)}
+          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => onSelectMood(mood.label)}><MoodIcon mood={mood.label} size={48} /><span>{mood.label}</span></button>)}
         </div>
       </section>
 
       <section className="panel-section">
         <label className="section-label">フォント</label>
-        <p className="font-note">気分に合わせて自動で切り替わります</p>
-        <div className="font-options">
+        <p className="font-note">気分に合わせて自動で切り替わります。手動でも選べます。</p>
+        <div className="font-options" role="radiogroup" aria-label="フォントを選択">
           {MOOD_FONTS.map((font) => (
-            <div key={font.mood} className={`font-option ${selectedMood === font.mood ? 'active' : ''}`} style={{ fontFamily: font.value }} aria-current={selectedMood === font.mood ? 'true' : undefined}>
-              <span className="font-sample">Aa</span><span>{font.label}</span>{selectedMood === font.mood && <span className="font-check">✓</span>}
-            </div>
+            <button key={font.mood} type="button" role="radio" aria-checked={selectedFont === font.value} className={`font-option ${selectedFont === font.value ? 'active' : ''}`} style={{ fontFamily: font.value }} onClick={() => setSelectedFont(font.value)}>
+              <span className="font-sample">Aa</span><span>{font.label}</span>{selectedFont === font.value && <span className="font-check">✓</span>}
+            </button>
           ))}
         </div>
       </section>
