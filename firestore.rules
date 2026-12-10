@@ -12,12 +12,12 @@ service cloud.firestore {
         && request.auth.token.email.matches('.*@fun\\.ac\\.jp$');
     }
 
-    //デフォルトでは全てのドキュメントへのアクセスを拒否する
+    //デフォルト(全てのドキュメントへのアクセスを拒否する)
     match /{document=**} {
       allow read, write: if false;
     }
 
-    //ユーザー情報のドキュメントへのアクセスを制御するルール
+    //usersコレクション(誰でも見れて、本人が変更できる)
     match /users/{userId} {
       //読み取り:学内アカウントであれば誰でも
       allow read: if isUniversityUser();
