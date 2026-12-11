@@ -1,10 +1,11 @@
-import MoodIcon from './MoodIcon';
+import { useState } from 'react';
+import MoodIcon, { CURRENT_EMOTION, getCurrentEmotion } from './MoodIcon';
 
 const MOODS = [
-  { label: '嬉しい', color: '#e2f5c8' },
-  { label: '怒ってる', color: '#fad4d4' },
-  { label: '悲しい', color: '#d4e8fa' },
-  { label: '楽しい', color: '#fdf0c2' },
+  { label: '嬉しい', currentEmotion: CURRENT_EMOTION.HAPPY, color: '#e2f5c8' },
+  { label: '怒ってる', currentEmotion: CURRENT_EMOTION.ANGRY, color: '#fad4d4' },
+  { label: '悲しい', currentEmotion: CURRENT_EMOTION.SAD, color: '#d4e8fa' },
+  { label: '楽しい', currentEmotion: CURRENT_EMOTION.FUN, color: '#fdf0c2' },
 ];
 const MOOD_FONTS = [
   { mood: '嬉しい', label: 'キウイ丸', value: "'Kiwi Maru', serif" },
@@ -14,6 +15,13 @@ const MOOD_FONTS = [
 ];
 
 function RightPanel({ onClose, selectedMood, onSelectMood, selectedFont, setSelectedFont }) {
+  const [currentEmotion, setCurrentEmotion] = useState(() => getCurrentEmotion(selectedMood));
+
+  const handleSelectMood = (mood) => {
+    setCurrentEmotion(mood.currentEmotion);
+    onSelectMood(mood.label);
+  };
+
   return (
     <aside className="right-panel">
       <div className="panel-header"><h3>トークのカスタマイズ</h3><button type="button" className="icon-btn" onClick={onClose} title="右パネルを閉じる" aria-label="右パネルを閉じる">▶</button></div>
@@ -21,7 +29,7 @@ function RightPanel({ onClose, selectedMood, onSelectMood, selectedFont, setSele
       <section className="panel-section">
         <label className="section-label">自分の気分（送信メッセージ）</label>
         <div className="mood-grid">
-          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => onSelectMood(mood.label)}><MoodIcon mood={mood.label} size={48} /><span>{mood.label}</span></button>)}
+          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => handleSelectMood(mood)}><MoodIcon currentEmotion={selectedMood === mood.label ? currentEmotion : mood.currentEmotion} size={48} /><span>{mood.label}</span></button>)}
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import MoodIcon from './MoodIcon';
+import MoodIcon, { CURRENT_EMOTION, getCurrentEmotion } from './MoodIcon';
 
 const MOOD_EMOJI_MAP = {
   嬉しい: '😊',
@@ -35,7 +35,7 @@ function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFrie
 
       <section className="panel-section">
         <div className="card profile-card">
-          <div className="avatar"><MoodIcon mood="嬉しい" size={64} /></div>
+          <div className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={64} /></div>
           <div className="profile-info"><div className="profile-name">なまえ</div><div className="profile-sub">プロフィール</div></div>
           <span aria-hidden="true">›</span>
         </div>
@@ -65,7 +65,7 @@ function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFrie
           ) : filteredFriends.map((friend) => (
             <div key={friend.id} className={`card friend-card ${friend.id === activeFriendId ? 'selected' : ''}`}>
               <button type="button" className="friend-select" onClick={() => onSelectFriend(friend.id)} aria-pressed={friend.id === activeFriendId}>
-                <span className="avatar"><MoodIcon mood={friend.status} size={46} /></span>
+                <span className="avatar"><MoodIcon currentEmotion={getCurrentEmotion(friend.status)} size={46} /></span>
                 <span className="friend-info"><span className="friend-name">{friend.name}</span><span className="friend-msg">{friend.message}</span></span>
                 <span className={`status-tag mood-tag-${friend.status}`}>{friend.status}</span>
               </button>
