@@ -1,7 +1,7 @@
-import angryIcon from "../assets/emotions/angry.png";
-import funIcon from "../assets/emotions/fun.jpg";
-import happyIcon from "../assets/emotions/happy.jpg";
-import sadIcon from "../assets/emotions/sad.jpg";
+import angryIcon from "../assets/emotions/mood-angry.webp";
+import funIcon from "../assets/emotions/mood-fun.webp";
+import happyIcon from "../assets/emotions/mood-happy.webp";
+import sadIcon from "../assets/emotions/mood-sad.webp";
 
 const emotionThemes = Object.freeze({
   angry: {
