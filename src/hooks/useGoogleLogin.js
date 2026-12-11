@@ -7,7 +7,7 @@ export function useGoogleLogin() {
     const [loading, setLoading] = useState(false);
 
     const login = async () => {
-        setEllor("");
+        setError("");
         setLoading(true);
         try {
             await loginWithGoogle();
