@@ -97,7 +97,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
           <div className="friend-list">
             {searchResults.map((result) => (
               <div key={result.uid} className="card friend-card">
-                <span className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={46} /></span>
+                <span className="avatar"><MoodIcon currentEmotion={result.currentEmotion ?? CURRENT_EMOTION.HAPPY} size={46} /></span>
                 <span className="friend-info">
                   <span className="friend-name">{result.name || '名前未設定'}</span>
                   <span className="friend-msg">フレンドID: {result.friendId}</span>
