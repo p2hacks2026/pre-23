@@ -21,9 +21,9 @@
 
 ## スクリーンショット(任意)
 
-![ホーム画面](src/assets/homeGemen.png)
+![ホーム画面](src/assets/Home.png)
 
-![トーク画面](src/assets/805_20261212212615.png)
+![トーク画面](src/assets/chatGamen.png)
 
 
 ## 開発体制
