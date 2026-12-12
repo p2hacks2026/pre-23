@@ -183,6 +183,7 @@ function App({ user, initialMood = '嬉しい' }) {
           onRemoveFriend={handleRemoveFriend}
           onLogout={handleLogout}
           loggingOut={loggingOut}
+          selectedEmotion={getCurrentEmotion(selectedMood)}
         />
       )}
       <ChatArea
