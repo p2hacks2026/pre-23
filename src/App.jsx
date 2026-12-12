@@ -28,8 +28,14 @@ const MOOD_BY_EMOTION = {
   [CURRENT_EMOTION.FUN]: '楽しい',
 };
 
-function App({ user, initialMood = '嬉しい' }) {
+function App({
+  user,
+  initialMood = '嬉しい',
+  applyInitialMood = false,
+  onInitialMoodApplied,
+}) {
   const savedMood = MOOD_BY_EMOTION[user.currentEmotion];
+  const startingMood = applyInitialMood ? initialMood : savedMood ?? initialMood;
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
   const [rooms, setRooms] = useState([]);
@@ -38,11 +44,12 @@ function App({ user, initialMood = '嬉しい' }) {
   const [messageState, setMessageState] = useState({ roomId: null, messages: [] });
   const [messageSubscriptionVersion, setMessageSubscriptionVersion] = useState(0);
   const [notice, setNotice] = useState('');
-  const [selectedMood, setSelectedMood] = useState(savedMood ?? initialMood);
-  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[savedMood ?? initialMood] ?? "Kiwi Maru, serif");
-  const [profileEmotionLoaded, setProfileEmotionLoaded] = useState(Boolean(savedMood));
+  const [selectedMood, setSelectedMood] = useState(startingMood);
+  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[startingMood] ?? "Kiwi Maru, serif");
+  const [profileEmotionLoaded, setProfileEmotionLoaded] = useState(applyInitialMood || Boolean(savedMood));
   const [loggingOut, setLoggingOut] = useState(false);
   const pendingFriendUidRef = useRef(null);
+  const initialMoodAppliedRef = useRef(false);
 
   useEffect(() => subscribeToUserRooms(
     user.uid,
@@ -94,10 +101,12 @@ function App({ user, initialMood = '嬉しい' }) {
   useEffect(() => subscribeToUser(
     user.uid,
     (profile) => {
-      const mood = MOOD_BY_EMOTION[profile?.currentEmotion];
-      if (mood) {
-        setSelectedMood(mood);
-        setSelectedFont(FONT_BY_MOOD[mood]);
+      if (!initialMoodAppliedRef.current) {
+        const mood = MOOD_BY_EMOTION[profile?.currentEmotion];
+        if (mood) {
+          setSelectedMood(mood);
+          setSelectedFont(FONT_BY_MOOD[mood]);
+        }
       }
       setProfileEmotionLoaded(true);
     },
@@ -106,6 +115,20 @@ function App({ user, initialMood = '嬉しい' }) {
       setProfileEmotionLoaded(true);
     }
   ), [user.uid]);
+
+  useEffect(() => {
+    if (!applyInitialMood || initialMoodAppliedRef.current) return;
+
+    initialMoodAppliedRef.current = true;
+    setSelectedMood(initialMood);
+    setSelectedFont(FONT_BY_MOOD[initialMood] ?? FONT_BY_MOOD['嬉しい']);
+    setProfileEmotionLoaded(true);
+    onInitialMoodApplied?.();
+    updateCurrentEmotion(user.uid, getCurrentEmotion(initialMood)).catch((error) => {
+      console.error('ログイン時の気分の保存に失敗しました。', error);
+      setNotice('ログイン時に選んだ気分を保存できませんでした。');
+    });
+  }, [applyInitialMood, initialMood, onInitialMoodApplied, user.uid]);
 
   useEffect(() => {
     if (!activeRoomId) return undefined;
