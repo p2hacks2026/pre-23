@@ -115,9 +115,17 @@ button {
 .header-left,
 .app-logo {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+
+.app-logo-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 
 .logo-badge {
