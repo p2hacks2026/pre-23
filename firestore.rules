@@ -43,7 +43,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp;
       allow read: if isRoomMember(roomId);
       allow update: if isUniversityUser()
-        && request.resource.data.keys().hasOnly(['memberIds', 'createdAt'])
+        && request.resource.data.keys().hasAll(['memberIds', 'createdAt'])
         && request.resource.data.memberIds is list
         && resource.data.memberIds is list
         && (
