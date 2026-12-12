@@ -33,7 +33,14 @@ export function useAuthUser() {
       setMessage("");
 
       try {
-        await ensureUserDocument(u);
+        const profile = await ensureUserDocument(u);
+        if (active) {
+          setUser((currentUser) => (
+            currentUser?.uid === u.uid
+              ? { ...currentUser, ...profile }
+              : currentUser
+          ));
+        }
       } catch (error) {
         console.error("Firestoreへのユーザー登録に失敗しました", error);
         if (active) {

@@ -10,7 +10,7 @@ const MOOD_EMOJI_MAP = {
 const MOODS = ['すべて', ...Object.keys(MOOD_EMOJI_MAP)];
 
 function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend, onLogout, loggingOut }) {
-  const [emailPrefix, setEmailPrefix] = useState('');
+  const [friendId, setFriendId] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [searchMessage, setSearchMessage] = useState('');
   const [searching, setSearching] = useState(false);
@@ -20,12 +20,12 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
 
   const handleSearchSubmit = async (event) => {
     event.preventDefault();
-    if (!emailPrefix.trim() || searching) return;
+    if (!friendId.trim() || searching) return;
 
     setSearching(true);
     setSearchMessage('');
     try {
-      const users = await onSearchUsers(emailPrefix);
+      const users = await onSearchUsers(friendId);
       setSearchResults(users);
       if (users.length === 0) setSearchMessage('該当するユーザーが見つかりません。');
     } catch (error) {
@@ -42,7 +42,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
     setAddingUid('');
     if (added) {
       setSearchResults(null);
-      setEmailPrefix('');
+      setFriendId('');
     }
   };
 
@@ -61,15 +61,19 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
       <section className="panel-section">
         <div className="card profile-card">
           <div className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={64} /></div>
-          <div className="profile-info"><div className="profile-name">{user.displayName || 'なまえ'}</div><div className="profile-sub">プロフィール</div></div>
+          <div className="profile-info">
+            <div className="profile-name">{user.displayName || user.name || 'なまえ'}</div>
+            <div className="profile-sub">プロフィール</div>
+            <div className="profile-sub">フレンドID: {user.friendId || '読み込み中...'}</div>
+          </div>
           <span aria-hidden="true">›</span>
         </div>
       </section>
 
       <section className="panel-section">
-        <label className="section-label" htmlFor="friend-code">フレンド検索（メールアドレス）</label>
+        <label className="section-label" htmlFor="friend-id">フレンド検索（フレンドID）</label>
         <form className="input-group" onSubmit={handleSearchSubmit}>
-          <input id="friend-code" type="text" placeholder="メールアドレスを入力..." value={emailPrefix} onChange={(event) => setEmailPrefix(event.target.value)} />
+          <input id="friend-id" type="text" placeholder="8文字のフレンドIDを入力..." value={friendId} onChange={(event) => setFriendId(event.target.value)} maxLength={8} />
           <button type="submit" className="action-btn" disabled={searching} title="ユーザーを検索" aria-label="ユーザーを検索">{searching ? '…' : '検索'}</button>
         </form>
       </section>
@@ -82,15 +86,15 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
               <div key={result.uid} className="card friend-card">
                 <span className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={46} /></span>
                 <span className="friend-info">
-                  <span className="friend-name">{result.name || result.email}</span>
-                  <span className="friend-msg">{result.email}</span>
+                  <span className="friend-name">{result.name || '名前未設定'}</span>
+                  <span className="friend-msg">フレンドID: {result.friendId}</span>
                 </span>
                 <button
                   type="button"
                   className="action-btn"
                   onClick={() => handleAddFriend(result.uid)}
                   disabled={Boolean(addingUid)}
-                  aria-label={`${result.name || result.email}をフレンドに追加`}
+                  aria-label={`${result.name || '名前未設定'}をフレンドに追加`}
                 >
                   {addingUid === result.uid ? '…' : '+'}
                 </button>
