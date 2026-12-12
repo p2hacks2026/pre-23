@@ -10,7 +10,7 @@ import {
   subscribeToMessages,
   subscribeToUserRooms,
 } from './services/chatHistoryService';
-import { getUser, searchUsersByFriendId } from './services/userService';
+import { searchUsersByFriendId, subscribeToUser, updateCurrentEmotion } from './services/userService';
 import { logout } from './firebase/auth';
 import './App.css';
 
@@ -67,26 +67,39 @@ function App({ user, initialMood = '嬉しい' }) {
   ), [user.uid]);
 
   useEffect(() => {
-    let active = true;
-
-    Promise.all(rooms.map(async (room) => {
+    const subscriptions = rooms.map((room) => {
       const peerUid = room.memberIds.find((memberId) => memberId !== user.uid);
-      if (!peerUid) return [room.id, null];
+      if (!peerUid) return null;
 
-      try {
-        return [room.id, await getUser(peerUid)];
-      } catch (error) {
+      return subscribeToUser(
+        peerUid,
+        (profile) => {
+          setRoomProfiles((current) => ({ ...current, [room.id]: profile }));
+        },
+        (error) => {
         console.error('フレンド情報の読み込みに失敗しました。', error);
-        return [room.id, null];
-      }
-    })).then((entries) => {
-      if (active) setRoomProfiles(Object.fromEntries(entries));
-    });
+          setRoomProfiles((current) => ({ ...current, [room.id]: null }));
+        }
+      );
+    }).filter(Boolean);
 
     return () => {
-      active = false;
+      subscriptions.forEach((unsubscribe) => unsubscribe());
     };
   }, [rooms, user.uid]);
+
+  useEffect(() => subscribeToUser(
+    user.uid,
+    (profile) => {
+      const mood = MOOD_BY_EMOTION[profile?.currentEmotion];
+      if (!mood) return;
+      setSelectedMood(mood);
+      setSelectedFont(FONT_BY_MOOD[mood]);
+    },
+    (error) => {
+      console.error('自分の感情情報の読み込みに失敗しました。', error);
+    }
+  ), [user.uid]);
 
   useEffect(() => {
     if (!activeRoomId) return undefined;
@@ -118,6 +131,10 @@ function App({ user, initialMood = '嬉しい' }) {
   const handleSelectMood = (mood) => {
     setSelectedMood(mood);
     setSelectedFont(FONT_BY_MOOD[mood]);
+    updateCurrentEmotion(user.uid, getCurrentEmotion(mood)).catch((error) => {
+      console.error('現在の気分の保存に失敗しました。', error);
+      setNotice('気分を相手に共有できませんでした。');
+    });
   };
 
   const handleSearchUsers = (friendId) => searchUsersByFriendId(friendId, user.uid);

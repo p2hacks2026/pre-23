@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -121,4 +122,21 @@ export async function getUser(uid) {
   const user = snapshot.data();
   delete user.email;
   return { ...user, uid };
+}
+
+export function subscribeToUser(uid, onUpdate, onError) {
+  return onSnapshot(
+    userRef(uid),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onUpdate(null);
+        return;
+      }
+
+      const profile = snapshot.data();
+      delete profile.email;
+      onUpdate({ ...profile, uid });
+    },
+    onError
+  );
 }
