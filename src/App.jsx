@@ -11,6 +11,7 @@ import {
   subscribeToUserRooms,
 } from './services/chatHistoryService';
 import { getUser, searchUsersByEmail } from './services/userService';
+import { logout } from './firebase/auth';
 import './App.css';
 
 const FONT_BY_MOOD = {
@@ -37,6 +38,7 @@ function App({ user, initialMood = '嬉しい' }) {
   const [notice, setNotice] = useState('');
   const [selectedMood, setSelectedMood] = useState(initialMood);
   const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? "Kiwi Maru, serif");
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => subscribeToUserRooms(
     user.uid,
@@ -153,6 +155,20 @@ function App({ user, initialMood = '嬉しい' }) {
     }
   };
 
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setNotice('');
+    try {
+      await logout();
+    } catch (error) {
+      console.error('ログアウトに失敗しました。', error);
+      setNotice('ログアウトできませんでした。もう一度お試しください。');
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <div className="app-container">
       {isLeftOpen && (
@@ -165,6 +181,8 @@ function App({ user, initialMood = '嬉しい' }) {
           onSearchUsers={handleSearchUsers}
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
+          onLogout={handleLogout}
+          loggingOut={loggingOut}
         />
       )}
       <ChatArea
