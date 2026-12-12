@@ -10,7 +10,7 @@ import {
   subscribeToMessages,
   subscribeToUserRooms,
 } from './services/chatHistoryService';
-import { getUser, searchUsersByEmail } from './services/userService';
+import { getUser, searchUsersByFriendId } from './services/userService';
 import './App.css';
 
 const FONT_BY_MOOD = {
@@ -96,9 +96,9 @@ function App({ user, initialMood = '嬉しい' }) {
       id: room.id,
       peerUid,
       memberCount: room.memberIds.length,
-      name: profile?.name || profile?.email || (peerUid ? `ユーザー ${peerUid.slice(0, 6)}` : '相手が退出しました'),
+      name: profile?.name || (peerUid ? `ユーザー ${peerUid.slice(0, 6)}` : '相手が退出しました'),
       status: MOOD_BY_EMOTION[profile?.currentEmotion] ?? '嬉しい',
-      message: profile?.email || (peerUid ? 'メッセージを送信できます' : '相手が退出しました'),
+      message: profile?.friendId ? `フレンドID: ${profile.friendId}` : (peerUid ? 'メッセージを送信できます' : '相手が退出しました'),
     };
   });
   const activeFriend = friends.find((friend) => friend.id === activeRoomId) ?? null;
@@ -108,7 +108,7 @@ function App({ user, initialMood = '嬉しい' }) {
     setSelectedFont(FONT_BY_MOOD[mood]);
   };
 
-  const handleSearchUsers = (emailPrefix) => searchUsersByEmail(emailPrefix, user.uid);
+  const handleSearchUsers = (friendId) => searchUsersByFriendId(friendId, user.uid);
 
   const handleAddFriend = async (friendUid) => {
     try {

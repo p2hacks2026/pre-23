@@ -17,6 +17,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    //フレンドIDからユーザーUIDを検索する対応表
+    match /friendIds/{friendId} {
+      //ログイン中の学内ユーザーは、入力したIDを直接検索できる
+      allow get: if isUniversityUser()
+        && friendId.matches('^[A-HJ-NP-Z2-9]{8}$');
+      //対応表の一覧取得は許可しない
+      allow list: if false;
+      //登録できるのはログイン中の本人のUIDだけ
+      allow create: if isUniversityUser()
+        && friendId.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     //usersコレクション(誰でも見れて、本人が変更できる)
     match /users/{userId} {
       //読み取り:学内アカウントであれば誰でも
