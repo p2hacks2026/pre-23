@@ -1,4 +1,4 @@
-import happyIcon from '../assets/emotions/mood-happy.webp';
+﻿import happyIcon from '../assets/emotions/mood-happy.webp';
 import angryIcon from '../assets/emotions/mood-angry.webp';
 import sadIcon from '../assets/emotions/mood-sad.webp';
 import funIcon from '../assets/emotions/mood-fun.webp';
@@ -11,6 +11,10 @@ export const CURRENT_EMOTION = Object.freeze({
 });
 
 const CURRENT_EMOTION_BY_MOOD = Object.freeze({
+  嬉しい: CURRENT_EMOTION.HAPPY,
+  怒ってる: CURRENT_EMOTION.ANGRY,
+  悲しい: CURRENT_EMOTION.SAD,
+  楽しい: CURRENT_EMOTION.FUN,
   嬉しい: CURRENT_EMOTION.HAPPY,
   怒ってる: CURRENT_EMOTION.ANGRY,
   悲しい: CURRENT_EMOTION.SAD,
@@ -43,3 +47,4 @@ function MoodIcon({ currentEmotion = CURRENT_EMOTION.HAPPY, size = 32, className
 }
 
 export default MoodIcon;
+
