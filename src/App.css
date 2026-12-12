@@ -363,6 +363,13 @@ button {
   background: #fffdf7;
 }
 
+.chat-notice {
+  padding: 6px 20px;
+  color: #7954c7;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
 .input-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .mini-tag { padding: 2px 8px; border: 1.5px solid #2b2b2b; border-radius: 6px; background: #fce894; font-size: 11px; }
 
