@@ -715,6 +715,26 @@ body { color: var(--ink); }
 
 .preview-bubble { border: 1px solid #d5cde0; box-shadow: none; color: var(--violet); }
 .panel-footer { margin-top: auto; border-color: rgb(73 56 92 / 18%); }
+.logout-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--outline);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--violet);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--outline);
+}
+.logout-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--outline);
+}
+.logout-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 
 @media (max-width: 900px) {
   .app-container { padding: 0; }
