@@ -1,10 +1,13 @@
 import {
+  collection,
   deleteField,
   doc,
   getDoc,
-  runTransaction,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
+  where,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -57,76 +60,37 @@ export function updateName(uid, name) {
 export async function ensureUserDocument(authUser) {
   const uid = authUser?.uid;
   const profileRef = userRef(uid);
+  const profileSnapshot = await getDoc(profileRef);
+  const existingUser = profileSnapshot.exists() ? profileSnapshot.data() : {};
+  const friendId = typeof existingUser.friendId === "string"
+    && FRIEND_ID_PATTERN.test(existingUser.friendId)
+    ? existingUser.friendId
+    : createFriendIdCandidate();
 
-  return runTransaction(db, async (transaction) => {
-    const profileSnapshot = await transaction.get(profileRef);
-    const existingUser = profileSnapshot.exists() ? profileSnapshot.data() : {};
+  const profileUpdates = {};
+  if (existingUser.uid !== uid) profileUpdates.uid = uid;
+  if (existingUser.friendId !== friendId) profileUpdates.friendId = friendId;
+  if (Object.prototype.hasOwnProperty.call(existingUser, "email")) {
+    profileUpdates.email = deleteField();
+  }
+  if (!existingUser.name && authUser.displayName) {
+    profileUpdates.name = authUser.displayName;
+  }
+  if (!profileSnapshot.exists()) {
+    profileUpdates.name = authUser.displayName ?? "";
+    profileUpdates.createdAt = serverTimestamp();
+  }
 
-    let friendId = typeof existingUser.friendId === "string"
-      && FRIEND_ID_PATTERN.test(existingUser.friendId)
-      ? existingUser.friendId
-      : null;
-    let friendIdRef = friendId ? doc(db, "friendIds", friendId) : null;
-    let friendIdSnapshot = friendIdRef
-      ? await transaction.get(friendIdRef)
-      : null;
-    let shouldCreateFriendId = false;
+  if (Object.keys(profileUpdates).length > 0) {
+    await setDoc(profileRef, profileUpdates, { merge: true });
+  }
 
-    if (friendIdSnapshot?.exists()) {
-      if (friendIdSnapshot.data().uid !== uid) {
-        friendId = null;
-        friendIdRef = null;
-        friendIdSnapshot = null;
-      }
-    } else if (friendId) {
-      shouldCreateFriendId = true;
-    }
+  const user = { ...existingUser, uid, friendId };
+  if (!user.name && authUser.displayName) user.name = authUser.displayName;
+  if (!profileSnapshot.exists()) user.name = authUser.displayName ?? "";
+  delete user.email;
 
-    for (let attempt = 0; !friendId && attempt < 5; attempt += 1) {
-      const candidate = createFriendIdCandidate();
-      const candidateRef = doc(db, "friendIds", candidate);
-      const candidateSnapshot = await transaction.get(candidateRef);
-
-      if (!candidateSnapshot.exists()) {
-        friendId = candidate;
-        friendIdRef = candidateRef;
-        shouldCreateFriendId = true;
-      }
-    }
-
-    if (!friendId || !friendIdRef) {
-      throw new Error("フレンドIDを発行できませんでした。もう一度お試しください。");
-    }
-
-    if (shouldCreateFriendId) {
-      transaction.set(friendIdRef, { uid });
-    }
-
-    const profileUpdates = {};
-    if (existingUser.uid !== uid) profileUpdates.uid = uid;
-    if (existingUser.friendId !== friendId) profileUpdates.friendId = friendId;
-    if (Object.prototype.hasOwnProperty.call(existingUser, "email")) {
-      profileUpdates.email = deleteField();
-    }
-    if (!existingUser.name && authUser.displayName) {
-      profileUpdates.name = authUser.displayName;
-    }
-    if (!profileSnapshot.exists()) {
-      profileUpdates.name = authUser.displayName ?? "";
-      profileUpdates.createdAt = serverTimestamp();
-    }
-
-    if (Object.keys(profileUpdates).length > 0) {
-      transaction.set(profileRef, profileUpdates, { merge: true });
-    }
-
-    const user = { ...existingUser, uid, friendId };
-    if (!user.name && authUser.displayName) user.name = authUser.displayName;
-    if (!profileSnapshot.exists()) user.name = authUser.displayName ?? "";
-    delete user.email;
-
-    return user;
-  });
+  return user;
 }
 
 export async function searchUsersByFriendId(input, currentUid) {
@@ -139,16 +103,15 @@ export async function searchUsersByFriendId(input, currentUid) {
     throw new Error("8文字のフレンドIDを入力してください。");
   }
 
-  const friendIdSnapshot = await getDoc(doc(db, "friendIds", friendId));
-  if (!friendIdSnapshot.exists()) return [];
+  const usersQuery = query(
+    collection(db, "users"),
+    where("friendId", "==", friendId)
+  );
+  const snapshot = await getDocs(usersQuery);
 
-  const targetUid = friendIdSnapshot.data().uid;
-  if (typeof targetUid !== "string" || targetUid === currentUid) return [];
-
-  const targetUser = await getUser(targetUid);
-  if (!targetUser || targetUser.friendId !== friendId) return [];
-
-  return [targetUser];
+  return snapshot.docs
+    .map((userSnapshot) => ({ ...userSnapshot.data(), uid: userSnapshot.id }))
+    .filter((user) => user.uid !== currentUid);
 }
 
 export async function getUser(uid) {
