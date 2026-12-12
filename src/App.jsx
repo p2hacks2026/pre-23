@@ -35,6 +35,7 @@ function App({ user, initialMood = '嬉しい' }) {
   const [roomProfiles, setRoomProfiles] = useState({});
   const [activeRoomId, setActiveRoomId] = useState(null);
   const [messageState, setMessageState] = useState({ roomId: null, messages: [] });
+  const [messageSubscriptionVersion, setMessageSubscriptionVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const [selectedMood, setSelectedMood] = useState(initialMood);
   const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? "Kiwi Maru, serif");
@@ -104,15 +105,24 @@ function App({ user, initialMood = '嬉しい' }) {
   useEffect(() => {
     if (!activeRoomId) return undefined;
 
-    return subscribeToMessages(
+    let active = true;
+    const unsubscribe = subscribeToMessages(
       activeRoomId,
-      (messages) => setMessageState({ roomId: activeRoomId, messages }),
+      (messages) => {
+        if (active) setMessageState({ roomId: activeRoomId, messages });
+      },
       (error) => {
+        if (!active) return;
         console.error('メッセージの読み込みに失敗しました。', error);
         setNotice('メッセージを読み込めませんでした。');
       }
     );
-  }, [activeRoomId]);
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [activeRoomId, messageSubscriptionVersion]);
 
   const friends = rooms.map((room) => {
     const peerUid = room.memberIds.find((memberId) => memberId !== user.uid);
@@ -145,6 +155,7 @@ function App({ user, initialMood = '嬉しい' }) {
       pendingFriendUidRef.current = friendUid;
       const roomId = await createOrGetDirectRoom(user.uid, friendUid);
       setActiveRoomId(roomId);
+      setMessageSubscriptionVersion((version) => version + 1);
       if (rooms.some((room) => room.id === roomId)) {
         pendingFriendUidRef.current = null;
       }
