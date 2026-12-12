@@ -9,7 +9,7 @@ const MOOD_EMOJI_MAP = {
 };
 const MOODS = ['すべて', ...Object.keys(MOOD_EMOJI_MAP)];
 
-function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend }) {
+function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend, onLogout, loggingOut }) {
   const [friendId, setFriendId] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [searchMessage, setSearchMessage] = useState('');
@@ -127,7 +127,11 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
         </div>
       </section>
 
-      <div className="panel-footer"><span className="text-btn">⚙ 設定</span></div>
+      <div className="panel-footer">
+        <button type="button" className="logout-btn" onClick={onLogout} disabled={loggingOut}>
+          {loggingOut ? 'ログアウト中...' : 'ログアウト'}
+        </button>
+      </div>
     </aside>
   );
 }
