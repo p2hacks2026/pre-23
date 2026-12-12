@@ -1,5 +1,6 @@
 import { useGoogleLogin } from '../hooks/useGoogleLogin';
 import MoodIcon, { CURRENT_EMOTION } from './MoodIcon';
+import appLogo from '../assets/Gemini_Generated_Image_y21kcoy21kcoy21k.png';
 import './LoginPage.css';
 
 const MOODS = [
@@ -15,7 +16,7 @@ export function LoginPage({ message, selectedMood, onSelectMood }) {
   return (
     <main className="login-page">
       <section className="login-showcase" aria-labelledby="login-showcase-title">
-        <div className="login-brand"><span className="login-brand-icon" aria-hidden="true">▤</span>トークアプリ</div>
+        <div className="login-brand"><img className="login-brand-image" src={appLogo} alt="コトバノイロ" /></div>
         <div className="login-intro">
           <p className="login-kicker">今の気持ちを、そのままトークに。</p>
           <h1 id="login-showcase-title">今日の気分は？</h1>
