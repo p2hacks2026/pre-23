@@ -48,8 +48,34 @@ button {
 }
 
 .left-panel {
+  min-height: 0;
+  overflow: hidden;
   background: #fce894;
   border-right: 2px solid #2b2b2b;
+}
+
+.left-panel > .panel-header,
+.left-panel > .panel-footer {
+  flex-shrink: 0;
+}
+
+.left-panel-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.left-panel-content::-webkit-scrollbar {
+  display: none;
+}
+
+.left-panel-content > .panel-section {
+  flex-shrink: 0;
 }
 
 .right-panel {

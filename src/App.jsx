@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import LeftPanel from './components/LeftPanel';
 import ChatArea from './components/ChatArea';
 import RightPanel from './components/RightPanel';
@@ -39,11 +39,21 @@ function App({ user, initialMood = '嬉しい' }) {
   const [selectedMood, setSelectedMood] = useState(initialMood);
   const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? "Kiwi Maru, serif");
   const [loggingOut, setLoggingOut] = useState(false);
+  const pendingFriendUidRef = useRef(null);
 
   useEffect(() => subscribeToUserRooms(
     user.uid,
     (userRooms) => {
       setRooms(userRooms);
+      const requestedRoom = pendingFriendUidRef.current
+        ? userRooms.find((room) => room.memberIds.includes(pendingFriendUidRef.current))
+        : null;
+      if (requestedRoom) {
+        pendingFriendUidRef.current = null;
+        setActiveRoomId(requestedRoom.id);
+        return;
+      }
+
       setActiveRoomId((currentRoomId) => (
         userRooms.some((room) => room.id === currentRoomId)
           ? currentRoomId
@@ -115,13 +125,18 @@ function App({ user, initialMood = '嬉しい' }) {
   const handleAddFriend = async (friendUid) => {
     try {
       setNotice('');
+      pendingFriendUidRef.current = friendUid;
       const roomId = await createOrGetDirectRoom(user.uid, friendUid);
       setActiveRoomId(roomId);
+      if (rooms.some((room) => room.id === roomId)) {
+        pendingFriendUidRef.current = null;
+      }
       setNotice('フレンドを追加しました。二人のルームを開きました。');
       return true;
     } catch (error) {
+      pendingFriendUidRef.current = null;
       console.error('フレンドの追加に失敗しました。', error);
-      setNotice('フレンドを追加できませんでした。');
+      setNotice('ルームを作成できませんでした。通信状態とFirestoreの権限を確認してください。');
       return false;
     }
   };
