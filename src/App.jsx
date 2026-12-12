@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import LeftPanel from './components/LeftPanel';
 import ChatArea from './components/ChatArea';
 import RightPanel from './components/RightPanel';
@@ -27,7 +27,7 @@ const MOOD_BY_EMOTION = {
   [CURRENT_EMOTION.FUN]: '楽しい',
 };
 
-function App({ user }) {
+function App({ user, initialMood = '嬉しい' }) {
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
   const [rooms, setRooms] = useState([]);
@@ -35,8 +35,8 @@ function App({ user }) {
   const [activeRoomId, setActiveRoomId] = useState(null);
   const [messageState, setMessageState] = useState({ roomId: null, messages: [] });
   const [notice, setNotice] = useState('');
-  const [selectedMood, setSelectedMood] = useState('嬉しい');
-  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD.嬉しい);
+  const [selectedMood, setSelectedMood] = useState(initialMood);
+  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? "Kiwi Maru, serif");
 
   useEffect(() => subscribeToUserRooms(
     user.uid,
@@ -194,3 +194,5 @@ function App({ user }) {
 }
 
 export default App;
+
+

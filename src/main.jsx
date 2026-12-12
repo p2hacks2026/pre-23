@@ -7,7 +7,7 @@ import { AuthGate } from './components/AuthGate.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthGate>
-      {(user) => <App user={user} />}
+      {(user, initialMood) => <App user={user} initialMood={initialMood} />}
     </AuthGate>
   </StrictMode>,
 )
