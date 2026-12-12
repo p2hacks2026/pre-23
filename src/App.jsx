@@ -29,6 +29,7 @@ const MOOD_BY_EMOTION = {
 };
 
 function App({ user, initialMood = '嬉しい' }) {
+  const savedMood = MOOD_BY_EMOTION[user.currentEmotion];
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
   const [rooms, setRooms] = useState([]);
@@ -37,8 +38,9 @@ function App({ user, initialMood = '嬉しい' }) {
   const [messageState, setMessageState] = useState({ roomId: null, messages: [] });
   const [messageSubscriptionVersion, setMessageSubscriptionVersion] = useState(0);
   const [notice, setNotice] = useState('');
-  const [selectedMood, setSelectedMood] = useState(initialMood);
-  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? "Kiwi Maru, serif");
+  const [selectedMood, setSelectedMood] = useState(savedMood ?? initialMood);
+  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[savedMood ?? initialMood] ?? "Kiwi Maru, serif");
+  const [profileEmotionLoaded, setProfileEmotionLoaded] = useState(Boolean(savedMood));
   const [loggingOut, setLoggingOut] = useState(false);
   const pendingFriendUidRef = useRef(null);
 
@@ -93,12 +95,15 @@ function App({ user, initialMood = '嬉しい' }) {
     user.uid,
     (profile) => {
       const mood = MOOD_BY_EMOTION[profile?.currentEmotion];
-      if (!mood) return;
-      setSelectedMood(mood);
-      setSelectedFont(FONT_BY_MOOD[mood]);
+      if (mood) {
+        setSelectedMood(mood);
+        setSelectedFont(FONT_BY_MOOD[mood]);
+      }
+      setProfileEmotionLoaded(true);
     },
     (error) => {
       console.error('自分の感情情報の読み込みに失敗しました。', error);
+      setProfileEmotionLoaded(true);
     }
   ), [user.uid]);
 
@@ -141,6 +146,7 @@ function App({ user, initialMood = '嬉しい' }) {
   const handleSelectMood = (mood) => {
     setSelectedMood(mood);
     setSelectedFont(FONT_BY_MOOD[mood]);
+    setProfileEmotionLoaded(true);
     updateCurrentEmotion(user.uid, getCurrentEmotion(mood)).catch((error) => {
       console.error('現在の気分の保存に失敗しました。', error);
       setNotice('気分を相手に共有できませんでした。');
@@ -211,6 +217,8 @@ function App({ user, initialMood = '嬉しい' }) {
       setLoggingOut(false);
     }
   };
+
+  if (!profileEmotionLoaded) return <p>読み込み中...</p>;
 
   return (
     <div className="app-container">

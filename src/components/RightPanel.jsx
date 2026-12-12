@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import MoodIcon, { CURRENT_EMOTION, getCurrentEmotion } from './MoodIcon';
+import MoodIcon, { CURRENT_EMOTION } from './MoodIcon';
 
 const MOODS = [
   { label: '嬉しい', currentEmotion: CURRENT_EMOTION.HAPPY, color: '#e2f5c8' },
@@ -15,10 +14,7 @@ const MOOD_FONTS = [
 ];
 
 function RightPanel({ onClose, selectedMood, onSelectMood, selectedFont, setSelectedFont }) {
-  const [currentEmotion, setCurrentEmotion] = useState(() => getCurrentEmotion(selectedMood));
-
   const handleSelectMood = (mood) => {
-    setCurrentEmotion(mood.currentEmotion);
     onSelectMood(mood.label);
   };
 
@@ -29,7 +25,7 @@ function RightPanel({ onClose, selectedMood, onSelectMood, selectedFont, setSele
       <section className="panel-section">
         <label className="section-label">自分の気分（送信メッセージ）</label>
         <div className="mood-grid">
-          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => handleSelectMood(mood)}><MoodIcon currentEmotion={selectedMood === mood.label ? currentEmotion : mood.currentEmotion} size={48} /><span>{mood.label}</span></button>)}
+          {MOODS.map((mood) => <button key={mood.label} type="button" className={`mood-card ${selectedMood === mood.label ? 'active' : ''}`} style={{ backgroundColor: mood.color }} aria-pressed={selectedMood === mood.label} onClick={() => handleSelectMood(mood)}><MoodIcon currentEmotion={mood.currentEmotion} size={48} /><span>{mood.label}</span></button>)}
         </div>
       </section>
 
