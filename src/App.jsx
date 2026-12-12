@@ -17,14 +17,14 @@ const FONT_BY_MOOD = {
   楽しい: "'Hachi Maru Pop', sans-serif",
 };
 
-function App() {
+function App({ initialMood = '嬉しい' }) {
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
   const [friends, setFriends] = useState(INITIAL_FRIENDS);
   const [activeFriendId, setActiveFriendId] = useState(INITIAL_FRIENDS[0]?.id ?? null);
   const [messagesByFriend, setMessagesByFriend] = useState({});
-  const [selectedMood, setSelectedMood] = useState('嬉しい');
-  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD.嬉しい);
+  const [selectedMood, setSelectedMood] = useState(initialMood);
+  const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD[initialMood] ?? FONT_BY_MOOD.嬉しい);
 
   const activeFriend = friends.find((friend) => friend.id === activeFriendId) ?? null;
 
