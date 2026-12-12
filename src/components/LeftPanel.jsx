@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import MoodIcon, { CURRENT_EMOTION, getCurrentEmotion } from './MoodIcon';
+import { subscribeToUser } from '../services/userService';
 
 const MOOD_EMOJI_MAP = {
   嬉しい: '😊',
@@ -18,6 +19,27 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
   const [searchQuery, setSearchQuery] = useState('');
   const [moodFilter, setMoodFilter] = useState('すべて');
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const searchResultUids = JSON.stringify(searchResults?.map((result) => result.uid) ?? []);
+
+  useEffect(() => {
+    const userIds = JSON.parse(searchResultUids);
+    if (userIds.length === 0) return undefined;
+
+    const subscriptions = userIds.map((uid) => subscribeToUser(
+      uid,
+      (profile) => {
+        if (!profile) return;
+        setSearchResults((currentResults) => currentResults?.map((result) => (
+          result.uid === uid ? { ...result, ...profile } : result
+        )) ?? currentResults);
+      },
+      (error) => {
+        console.error('検索結果の感情情報の更新に失敗しました。', error);
+      }
+    ));
+
+    return () => subscriptions.forEach((unsubscribe) => unsubscribe());
+  }, [searchResultUids]);
 
   const handleSearchSubmit = async (event) => {
     event.preventDefault();
