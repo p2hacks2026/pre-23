@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import MoodIcon, { CURRENT_EMOTION, getCurrentEmotion } from './MoodIcon';
 import { subscribeToUser } from '../services/userService';
+import appLogo from '../assets/Gemini_Generated_Image_y21kcoy21kcoy21k.png';
 
 const MOOD_EMOJI_MAP = {
   嬉しい: '😊',
@@ -77,7 +78,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
   return (
     <aside className="left-panel">
       <div className="panel-header">
-        <div className="app-logo"><span className="logo-badge">💬</span><h2>トークアプリ</h2></div>
+        <div className="app-logo"><img className="app-logo-image" src={appLogo} alt="コトバノイロ" /></div>
         <button type="button" className="icon-btn" onClick={onClose} title="左パネルを閉じる" aria-label="左パネルを閉じる">◀</button>
       </div>
 
