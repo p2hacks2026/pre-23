@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LeftPanel from './components/LeftPanel';
 import ChatArea from './components/ChatArea';
 import RightPanel from './components/RightPanel';
+import { CURRENT_EMOTION, getCurrentEmotion } from './components/MoodIcon';
+import {
+  createOrGetDirectRoom,
+  leaveRoom,
+  saveMessage,
+  subscribeToMessages,
+  subscribeToUserRooms,
+} from './services/chatHistoryService';
+import { getUser, searchUsersByEmail } from './services/userService';
 import './App.css';
-
-const INITIAL_FRIENDS = [
-  { id: 1, name: 'フレンド1', status: '嬉しい', message: 'いつもの気持ちで話そう！' },
-  { id: 2, name: 'フレンド2', status: '怒ってる', message: 'ちょっと聞いてよ〜' },
-  { id: 3, name: 'フレンド3', status: '楽しい', message: '今日めっちゃいい天気！' },
-];
 
 const FONT_BY_MOOD = {
   嬉しい: "'Kiwi Maru', serif",
@@ -17,65 +20,137 @@ const FONT_BY_MOOD = {
   楽しい: "'Hachi Maru Pop', sans-serif",
 };
 
-function App() {
+const MOOD_BY_EMOTION = {
+  [CURRENT_EMOTION.HAPPY]: '嬉しい',
+  [CURRENT_EMOTION.ANGRY]: '怒ってる',
+  [CURRENT_EMOTION.SAD]: '悲しい',
+  [CURRENT_EMOTION.FUN]: '楽しい',
+};
+
+function App({ user }) {
   const [isLeftOpen, setIsLeftOpen] = useState(true);
   const [isRightOpen, setIsRightOpen] = useState(true);
-  const [friends, setFriends] = useState(INITIAL_FRIENDS);
-  const [activeFriendId, setActiveFriendId] = useState(INITIAL_FRIENDS[0]?.id ?? null);
-  const [messagesByFriend, setMessagesByFriend] = useState({});
+  const [rooms, setRooms] = useState([]);
+  const [roomProfiles, setRoomProfiles] = useState({});
+  const [activeRoomId, setActiveRoomId] = useState(null);
+  const [messageState, setMessageState] = useState({ roomId: null, messages: [] });
+  const [notice, setNotice] = useState('');
   const [selectedMood, setSelectedMood] = useState('嬉しい');
   const [selectedFont, setSelectedFont] = useState(FONT_BY_MOOD.嬉しい);
 
-  const activeFriend = friends.find((friend) => friend.id === activeFriendId) ?? null;
+  useEffect(() => subscribeToUserRooms(
+    user.uid,
+    (userRooms) => {
+      setRooms(userRooms);
+      setActiveRoomId((currentRoomId) => (
+        userRooms.some((room) => room.id === currentRoomId)
+          ? currentRoomId
+          : userRooms[0]?.id ?? null
+      ));
+    },
+    (error) => {
+      console.error('フレンド一覧の読み込みに失敗しました。', error);
+      setNotice('フレンド一覧を読み込めませんでした。');
+    }
+  ), [user.uid]);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all(rooms.map(async (room) => {
+      const peerUid = room.memberIds.find((memberId) => memberId !== user.uid);
+      if (!peerUid) return [room.id, null];
+
+      try {
+        return [room.id, await getUser(peerUid)];
+      } catch (error) {
+        console.error('フレンド情報の読み込みに失敗しました。', error);
+        return [room.id, null];
+      }
+    })).then((entries) => {
+      if (active) setRoomProfiles(Object.fromEntries(entries));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [rooms, user.uid]);
+
+  useEffect(() => {
+    if (!activeRoomId) return undefined;
+
+    return subscribeToMessages(
+      activeRoomId,
+      (messages) => setMessageState({ roomId: activeRoomId, messages }),
+      (error) => {
+        console.error('メッセージの読み込みに失敗しました。', error);
+        setNotice('メッセージを読み込めませんでした。');
+      }
+    );
+  }, [activeRoomId]);
+
+  const friends = rooms.map((room) => {
+    const peerUid = room.memberIds.find((memberId) => memberId !== user.uid);
+    const profile = roomProfiles[room.id];
+    return {
+      id: room.id,
+      peerUid,
+      memberCount: room.memberIds.length,
+      name: profile?.name || profile?.email || (peerUid ? `ユーザー ${peerUid.slice(0, 6)}` : '相手が退出しました'),
+      status: MOOD_BY_EMOTION[profile?.currentEmotion] ?? '嬉しい',
+      message: profile?.email || (peerUid ? 'メッセージを送信できます' : '相手が退出しました'),
+    };
+  });
+  const activeFriend = friends.find((friend) => friend.id === activeRoomId) ?? null;
 
   const handleSelectMood = (mood) => {
     setSelectedMood(mood);
     setSelectedFont(FONT_BY_MOOD[mood]);
   };
 
-  const handleAddFriend = (codeOrName) => {
-    const name = codeOrName.trim();
-    if (!name) return;
+  const handleSearchUsers = (emailPrefix) => searchUsersByEmail(emailPrefix, user.uid);
 
-    const newFriend = {
-      id: Date.now(),
-      name,
-      status: '嬉しい',
-      message: '新しくフレンドになりました！',
-    };
-    setFriends((current) => [...current, newFriend]);
-    setActiveFriendId(newFriend.id);
-  };
-
-  const handleRemoveFriend = (targetId) => {
-    const updatedFriends = friends.filter((friend) => friend.id !== targetId);
-    setFriends(updatedFriends);
-    if (targetId === activeFriendId) {
-      setActiveFriendId(updatedFriends[0]?.id ?? null);
+  const handleAddFriend = async (friendUid) => {
+    try {
+      setNotice('');
+      const roomId = await createOrGetDirectRoom(user.uid, friendUid);
+      setActiveRoomId(roomId);
+      setNotice('フレンドを追加しました。二人のルームを開きました。');
+      return true;
+    } catch (error) {
+      console.error('フレンドの追加に失敗しました。', error);
+      setNotice('フレンドを追加できませんでした。');
+      return false;
     }
-    setMessagesByFriend((current) => {
-      const updated = { ...current };
-      delete updated[targetId];
-      return updated;
-    });
   };
 
-  const handleSendMessage = (text) => {
-    if (!activeFriend || !text.trim()) return;
-    const newMessage = {
-      id: Date.now(),
-      text: text.trim(),
-      mood: selectedMood,
-      font: selectedFont,
-      sender: 'me',
-    };
-    setMessagesByFriend((current) => ({
-      ...current,
-      [activeFriend.id]: [...(current[activeFriend.id] ?? []), newMessage],
-    }));
-    setFriends((current) => current.map((friend) => (
-      friend.id === activeFriend.id ? { ...friend, message: text.trim() } : friend
-    )));
+  const handleRemoveFriend = async (roomId) => {
+    try {
+      await leaveRoom(roomId, user.uid);
+      setNotice('フレンドのルームから退出しました。');
+    } catch (error) {
+      console.error('ルームからの退出に失敗しました。', error);
+      setNotice('ルームから退出できませんでした。');
+    }
+  };
+
+  const handleSendMessage = async (text) => {
+    if (!activeFriend || activeFriend.memberCount !== 2) return false;
+
+    try {
+      setNotice('');
+      await saveMessage(activeFriend.id, {
+        text,
+        senderUid: user.uid,
+        emotionId: getCurrentEmotion(selectedMood),
+        font: selectedFont,
+      });
+      return true;
+    } catch (error) {
+      console.error('メッセージの送信に失敗しました。', error);
+      setNotice('メッセージを送信できませんでした。');
+      return false;
+    }
   };
 
   return (
@@ -83,9 +158,11 @@ function App() {
       {isLeftOpen && (
         <LeftPanel
           onClose={() => setIsLeftOpen(false)}
+          user={user}
           friends={friends}
-          activeFriendId={activeFriendId}
-          onSelectFriend={setActiveFriendId}
+          activeFriendId={activeRoomId}
+          onSelectFriend={setActiveRoomId}
+          onSearchUsers={handleSearchUsers}
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
         />
@@ -96,10 +173,12 @@ function App() {
         onToggleLeft={() => setIsLeftOpen((open) => !open)}
         onToggleRight={() => setIsRightOpen((open) => !open)}
         activeFriend={activeFriend}
-        messages={activeFriend ? messagesByFriend[activeFriend.id] ?? [] : []}
+        currentUserId={user.uid}
+        messages={messageState.roomId === activeRoomId ? messageState.messages : []}
         onSendMessage={handleSendMessage}
         selectedMood={selectedMood}
         selectedFont={selectedFont}
+        notice={notice}
       />
       {isRightOpen && (
         <RightPanel

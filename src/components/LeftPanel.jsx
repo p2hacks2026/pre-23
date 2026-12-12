@@ -9,16 +9,41 @@ const MOOD_EMOJI_MAP = {
 };
 const MOODS = ['すべて', ...Object.keys(MOOD_EMOJI_MAP)];
 
-function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFriend, onRemoveFriend }) {
-  const [friendCode, setFriendCode] = useState('');
+function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend }) {
+  const [emailPrefix, setEmailPrefix] = useState('');
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchMessage, setSearchMessage] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [addingUid, setAddingUid] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [moodFilter, setMoodFilter] = useState('すべて');
 
-  const handleAddSubmit = (event) => {
+  const handleSearchSubmit = async (event) => {
     event.preventDefault();
-    if (!friendCode.trim()) return;
-    onAddFriend(friendCode);
-    setFriendCode('');
+    if (!emailPrefix.trim() || searching) return;
+
+    setSearching(true);
+    setSearchMessage('');
+    try {
+      const users = await onSearchUsers(emailPrefix);
+      setSearchResults(users);
+      if (users.length === 0) setSearchMessage('該当するユーザーが見つかりません。');
+    } catch (error) {
+      setSearchResults([]);
+      setSearchMessage(error.message || 'ユーザーを検索できませんでした。');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleAddFriend = async (friendUid) => {
+    setAddingUid(friendUid);
+    const added = await onAddFriend(friendUid);
+    setAddingUid('');
+    if (added) {
+      setSearchResults(null);
+      setEmailPrefix('');
+    }
   };
 
   const filteredFriends = friends.filter((friend) => (
@@ -36,18 +61,45 @@ function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFrie
       <section className="panel-section">
         <div className="card profile-card">
           <div className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={64} /></div>
-          <div className="profile-info"><div className="profile-name">なまえ</div><div className="profile-sub">プロフィール</div></div>
+          <div className="profile-info"><div className="profile-name">{user.displayName || 'なまえ'}</div><div className="profile-sub">プロフィール</div></div>
           <span aria-hidden="true">›</span>
         </div>
       </section>
 
       <section className="panel-section">
-        <label className="section-label" htmlFor="friend-code">フレンド追加（コード / 名前）</label>
-        <form className="input-group" onSubmit={handleAddSubmit}>
-          <input id="friend-code" type="text" placeholder="フレンド名を入力..." value={friendCode} onChange={(event) => setFriendCode(event.target.value)} />
-          <button type="submit" className="action-btn" title="フレンドを追加" aria-label="フレンドを追加">+</button>
+        <label className="section-label" htmlFor="friend-code">フレンド検索（メールアドレス）</label>
+        <form className="input-group" onSubmit={handleSearchSubmit}>
+          <input id="friend-code" type="text" placeholder="メールアドレスを入力..." value={emailPrefix} onChange={(event) => setEmailPrefix(event.target.value)} />
+          <button type="submit" className="action-btn" disabled={searching} title="ユーザーを検索" aria-label="ユーザーを検索">{searching ? '…' : '検索'}</button>
         </form>
       </section>
+
+      {searchResults && (
+        <section className="panel-section">
+          <label className="section-label">検索結果（{searchResults.length}件）</label>
+          <div className="friend-list">
+            {searchResults.map((result) => (
+              <div key={result.uid} className="card friend-card">
+                <span className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={46} /></span>
+                <span className="friend-info">
+                  <span className="friend-name">{result.name || result.email}</span>
+                  <span className="friend-msg">{result.email}</span>
+                </span>
+                <button
+                  type="button"
+                  className="action-btn"
+                  onClick={() => handleAddFriend(result.uid)}
+                  disabled={Boolean(addingUid)}
+                  aria-label={`${result.name || result.email}をフレンドに追加`}
+                >
+                  {addingUid === result.uid ? '…' : '+'}
+                </button>
+              </div>
+            ))}
+            {searchMessage && <div className="empty-list-msg">{searchMessage}</div>}
+          </div>
+        </section>
+      )}
 
       <section className="panel-section flex-grow">
         <div className="section-header-row"><label className="section-label">フレンド一覧（{filteredFriends.length} / {friends.length}人）</label></div>
@@ -61,7 +113,7 @@ function LeftPanel({ onClose, friends, activeFriendId, onSelectFriend, onAddFrie
         </div>
         <div className="friend-list">
           {filteredFriends.length === 0 ? (
-            <div className="empty-list-msg">{friends.length === 0 ? 'フレンドがいません。上のフォームから追加してください。' : '条件に一致するフレンドがいません。'}</div>
+            <div className="empty-list-msg">{friends.length === 0 ? 'フレンドがいません。上から検索して追加してください。' : '条件に一致するフレンドがいません。'}</div>
           ) : filteredFriends.map((friend) => (
             <div key={friend.id} className={`card friend-card ${friend.id === activeFriendId ? 'selected' : ''}`}>
               <button type="button" className="friend-select" onClick={() => onSelectFriend(friend.id)} aria-pressed={friend.id === activeFriendId}>

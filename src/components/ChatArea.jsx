@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import MoodIcon, { getCurrentEmotion } from './MoodIcon';
+import { getMessageMood } from '../models/message';
 
-function ChatArea({ isLeftOpen, isRightOpen, onToggleLeft, onToggleRight, activeFriend, messages, onSendMessage, selectedMood, selectedFont }) {
+function ChatArea({
+  isLeftOpen,
+  isRightOpen,
+  onToggleLeft,
+  onToggleRight,
+  activeFriend,
+  currentUserId,
+  messages,
+  onSendMessage,
+  selectedMood,
+  selectedFont,
+  notice,
+}) {
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
   const messageListRef = useRef(null);
+  const canSend = activeFriend?.memberCount === 2;
 
   useEffect(() => {
     if (messageListRef.current) {
@@ -11,11 +26,17 @@ function ChatArea({ isLeftOpen, isRightOpen, onToggleLeft, onToggleRight, active
     }
   }, [messages]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!inputText.trim() || !activeFriend) return;
-    onSendMessage(inputText);
-    setInputText('');
+    if (!inputText.trim() || !canSend || sending) return;
+
+    setSending(true);
+    try {
+      const sent = await onSendMessage(inputText);
+      if (sent) setInputText('');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -32,26 +53,40 @@ function ChatArea({ isLeftOpen, isRightOpen, onToggleLeft, onToggleRight, active
       </header>
 
       <div className="message-list" style={{ fontFamily: selectedFont }} ref={messageListRef}>
-        {!activeFriend ? <div className="empty-state"><div className="sticker-hero">👋</div><h3>トークするフレンドを追加しよう</h3><p>左パネルの「フレンド追加」から新しいフレンドを登録できます。</p></div>
-          : messages.length === 0 ? <div className="empty-state"><div className="sticker-hero sticker-hero--card"><MoodIcon currentEmotion={getCurrentEmotion(activeFriend.status)} size={96} /></div><h3>「{activeFriend.name}」とのトークをはじめよう</h3><p>いつもの言葉に、今の気分をのせて。</p><div className="empty-hint">✧　右のパネルで、気分や文字をカスタマイズできます</div></div>
-            : messages.map((message) => (
-              <div key={message.id} className={`message-row ${message.sender === 'me' ? 'me' : ''}`}>
-                <div className={`message-bubble mood-${message.mood}`} style={{ fontFamily: message.font ?? selectedFont }}>
-                  <div className="bubble-mood">
-                    <MoodIcon currentEmotion={getCurrentEmotion(message.mood)} size={34} />
-                    <span className="bubble-badge">{message.mood}</span>
-                  </div>
-                  <p>{message.text}</p>
+        {!activeFriend ? (
+          <div className="empty-state"><div className="sticker-hero">👋</div><h3>トークするフレンドを追加しよう</h3><p>左パネルからユーザーを検索してフレンドに追加できます。</p></div>
+        ) : !canSend ? (
+          <div className="empty-state"><div className="sticker-hero">👋</div><h3>このフレンドはルームから退出しました</h3><p>もう一度追加すると、新しいルームで会話できます。</p></div>
+        ) : messages.length === 0 ? (
+          <div className="empty-state">
+            <div className="sticker-hero sticker-hero--card"><MoodIcon currentEmotion={getCurrentEmotion(activeFriend.status)} size={96} /></div>
+            <h3>「{activeFriend.name}」とのトークをはじめよう</h3>
+            <p>いつもの言葉に、今の気分をのせて。</p>
+            <div className="empty-hint">✧ 右のパネルで、気分や文字をカスタマイズできます</div>
+          </div>
+        ) : messages.map((message) => {
+          const mood = getMessageMood(message.emotionId);
+          return (
+            <div key={message.id} className={`message-row ${message.senderUid === currentUserId ? 'me' : ''}`}>
+              <div className={`message-bubble mood-${mood}`} style={{ fontFamily: message.font ?? selectedFont }}>
+                <div className="bubble-mood">
+                  <MoodIcon currentEmotion={message.emotionId} size={34} />
+                  <span className="bubble-badge">{message.senderUid === currentUserId ? '自分' : '相手'}・{mood}</span>
                 </div>
+                <p>{message.text}</p>
               </div>
-            ))}
+            </div>
+          );
+        })}
       </div>
+
+      {notice && <p className="chat-notice" role="status">{notice}</p>}
 
       <form className="message-input-area" onSubmit={handleSubmit}>
         <div className="input-tags"><span className={`mini-tag mood-tag-${selectedMood}`}>気分: {selectedMood}</span><span className="mini-tag">フォント: {selectedFont.split(',')[0].replaceAll("'", '').trim()}</span></div>
         <div className="input-box">
-          <input type="text" placeholder={activeFriend ? `${activeFriend.name}へメッセージを入力...` : 'フレンドを選択してください'} value={inputText} onChange={(event) => setInputText(event.target.value)} disabled={!activeFriend} />
-          <button type="submit" className="send-btn" disabled={!activeFriend || !inputText.trim()}>送信</button>
+          <input type="text" placeholder={activeFriend ? `${activeFriend.name}へメッセージを入力...` : 'フレンドを選択してください'} value={inputText} onChange={(event) => setInputText(event.target.value)} disabled={!canSend || sending} />
+          <button type="submit" className="send-btn" disabled={!canSend || !inputText.trim() || sending}>{sending ? '送信中...' : '送信'}</button>
         </div>
       </form>
     </main>
