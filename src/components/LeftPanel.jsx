@@ -9,7 +9,7 @@ const MOOD_EMOJI_MAP = {
 };
 const MOODS = ['すべて', ...Object.keys(MOOD_EMOJI_MAP)];
 
-function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend, onLogout, loggingOut }) {
+function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onSearchUsers, onAddFriend, onRemoveFriend, onLogout, loggingOut, selectedEmotion }) {
   const [friendId, setFriendId] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [searchMessage, setSearchMessage] = useState('');
@@ -17,6 +17,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
   const [addingUid, setAddingUid] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [moodFilter, setMoodFilter] = useState('すべて');
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const handleSearchSubmit = async (event) => {
     event.preventDefault();
@@ -59,15 +60,26 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
       </div>
 
       <section className="panel-section">
-        <div className="card profile-card">
-          <div className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={64} /></div>
+        <button
+          type="button"
+          className="card profile-card"
+          onClick={() => setIsProfileOpen((open) => !open)}
+          aria-expanded={isProfileOpen}
+          aria-controls="profile-details"
+        >
+          <div className="avatar"><MoodIcon currentEmotion={selectedEmotion} size={64} /></div>
           <div className="profile-info">
             <div className="profile-name">{user.displayName || user.name || 'なまえ'}</div>
-            <div className="profile-sub">プロフィール</div>
-            <div className="profile-sub">フレンドID: {user.friendId || '読み込み中...'}</div>
+            <div className="profile-sub">プロフィール・フレンドIDを表示</div>
           </div>
-          <span aria-hidden="true">›</span>
-        </div>
+          <span aria-hidden="true">{isProfileOpen ? '⌄' : '›'}</span>
+        </button>
+        {isProfileOpen && (
+          <div className="profile-details" id="profile-details">
+            <span className="section-label">あなたのフレンドID</span>
+            <strong>{user.friendId || '読み込み中...'}</strong>
+          </div>
+        )}
       </section>
 
       <section className="panel-section">
