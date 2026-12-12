@@ -59,6 +59,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
         <button type="button" className="icon-btn" onClick={onClose} title="左パネルを閉じる" aria-label="左パネルを閉じる">◀</button>
       </div>
 
+      <div className="left-panel-content">
       <section className="panel-section">
         <button
           type="button"
@@ -142,6 +143,7 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
           ))}
         </div>
       </section>
+      </div>
 
       <div className="panel-footer">
         <button type="button" className="logout-btn" onClick={onLogout} disabled={loggingOut}>
