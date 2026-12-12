@@ -61,7 +61,11 @@ function LeftPanel({ onClose, user, friends, activeFriendId, onSelectFriend, onS
       <section className="panel-section">
         <div className="card profile-card">
           <div className="avatar"><MoodIcon currentEmotion={CURRENT_EMOTION.HAPPY} size={64} /></div>
-          <div className="profile-info"><div className="profile-name">{user.displayName || 'なまえ'}</div><div className="profile-sub">プロフィール</div></div>
+          <div className="profile-info">
+            <div className="profile-name">{user.displayName || user.name || 'なまえ'}</div>
+            <div className="profile-sub">プロフィール</div>
+            <div className="profile-sub">フレンドID: {user.friendId || '読み込み中...'}</div>
+          </div>
           <span aria-hidden="true">›</span>
         </div>
       </section>
